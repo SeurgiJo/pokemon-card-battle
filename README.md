@@ -1,16 +1,7 @@
 # Card Battle!
 
 Snap your own Pokémon cards and battle a friend, each on your own phone or tablet.
-Nothing to install, no account, no cost. It runs on GitHub Pages.
-
-## Put it on GitHub
-
-1. [Create a repository](https://github.com/new) and make it **Public**.
-2. Click **uploading an existing file**, drag in **all the files** from this folder (unzip first), then click **Commit changes**.
-3. Go to **Settings → Pages**, set the branch to **main** and the folder to **/(root)**, then click **Save**.
-4. After a minute or two, open `https://your-id.github.io/repository-name/`.
-
-Opening `index.html` by double-clicking it does not work. Use the address above.
+Nothing to install, no account, no cost. It runs on GitHub Pages (https://seurgijo.github.io/pokemon-card-battle/).
 
 ## Solo play
 
