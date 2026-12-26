@@ -93,8 +93,8 @@ async function readNumbers(card, region, scale, psm, min, minHeight) {
 // 한글을 자음과 모음으로 풀어서, 한 획 틀리게 읽어도 비슷한 이름을 찾습니다.
 export const jamo = (s) => s.normalize('NFD').toLowerCase().replace(/[\s.,'’:·\-_|()[\]]/g, '');
 const INDEX = NAMES.flatMap(([ko, en]) => [
-  { name: ko, key: jamo(ko), short: ko.length < 2 },
-  { name: ko, key: jamo(en), short: en.length < 4 },
+  { name: en, key: jamo(ko), short: ko.length < 2 },
+  { name: en, key: jamo(en), short: en.length < 4 },
 ]);
 
 export function matchName(text) {

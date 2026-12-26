@@ -1,43 +1,43 @@
-# 카드 대결!
+# Card Battle!
 
-가지고 있는 포켓몬 카드를 찍어 올리고, 두 사람이 각자 휴대폰이나 패드로 겨루는 게임입니다.
-설치할 것도, 가입할 것도, 비용도 없습니다. GitHub Pages에 올리면 바로 작동합니다.
+Snap your own Pokémon cards and battle a friend, each on your own phone or tablet.
+Nothing to install, no account, no cost. It runs on GitHub Pages.
 
-## GitHub에 올리기
+## Put it on GitHub
 
-1. [새 저장소 만들기](https://github.com/new)에서 이름을 적고 **Public**으로 만듭니다.
-2. 저장소 화면에서 **uploading an existing file**을 누르고, 이 폴더 안의 파일을 **모두** 끌어다 놓은 뒤 **Commit changes**를 누릅니다. (압축 파일을 그대로 올리면 안 되고, 풀어서 올려야 합니다.)
-3. 저장소의 **Settings → Pages**로 가서 Branch를 **main**, 폴더를 **/(root)** 로 고르고 **Save**를 누릅니다.
-4. 1~2분 뒤 `https://내아이디.github.io/저장소이름/` 으로 접속합니다.
+1. [Create a repository](https://github.com/new) and make it **Public**.
+2. Click **uploading an existing file**, drag in **all the files** from this folder (unzip first), then click **Commit changes**.
+3. Go to **Settings → Pages**, set the branch to **main** and the folder to **/(root)**, then click **Save**.
+4. After a minute or two, open `https://your-id.github.io/repository-name/`.
 
-내 컴퓨터에서 `index.html`을 두 번 눌러 여는 방식으로는 작동하지 않습니다. 꼭 위 주소로 접속하세요.
+Opening `index.html` by double-clicking it does not work. Use the address above.
 
-## 규칙
+## Rules
 
-- 카드는 한 사람당 1~10장입니다. 두 사람의 장수가 달라도 됩니다.
-- 서로 몰래 한 장씩 고르고, 둘 다 고르면 동시에 공개합니다.
-- 둘 다 **공격!** 을 누르면 동시에 공격해서, 상대 공격력만큼 HP가 깎입니다.
-- HP가 0이 되면 새 카드를 꺼냅니다. 이긴 카드는 남은 HP 그대로 계속 싸웁니다.
-- 카드가 먼저 다 떨어진 사람이 집니다. 동시에 다 떨어지면 무승부입니다.
-- 기술이 여러 개인 카드는 가장 센 공격력을 고르고, 카드 확인 화면에서 바꿀 수 있습니다.
+- Each player brings 1 to 10 cards. The two players can have different numbers of cards.
+- Both players secretly pick a card. The cards are revealed at the same time.
+- When both players tap **Attack!**, both cards hit at once and lose HP equal to the other card's attack.
+- At 0 HP a card is out and its player picks a new one. The surviving card keeps its remaining HP.
+- The first player to run out of cards loses. If both run out together, it's a draw.
+- If a card has several attacks, the strongest one is used. You can change it when you add the card.
 
-## 고치고 싶을 때
+## Files to edit
 
-| 파일 | 내용 |
+| File | What it holds |
 | --- | --- |
-| `lines.js` | "가라! 리자몽!" 같은 문구 |
-| `game.js` | 대결 규칙 |
-| `config.js` | 최대 카드 수, 중계 서버 |
-| `style.css` | 색과 모양 |
-| `ocr.js` | 카드에서 글자를 읽는 위치와 방법 |
+| `lines.js` | Battle lines such as "Go! Charizard!" |
+| `game.js` | Battle rules |
+| `config.js` | Maximum number of cards, connection server |
+| `style.css` | Colors and layout |
+| `ocr.js` | Where and how the card text is read |
 
-## 알아 두기
+## Good to know
 
-- 카드 사진은 내 기기에서 읽고, 대결 상대의 기기로만 보냅니다. GitHub에는 올라가지 않습니다.
-- 두 기기를 처음 이어 줄 때 PeerJS의 무료 공개 서버를 씁니다. 연결이 잘 안 되면 같은 와이파이에서 해 보세요.
-- 방을 만든 사람이 새로고침하면 그 대결은 끝납니다. 들어온 사람은 같은 방 번호로 다시 들어올 수 있습니다.
+- Photos are read on your own device and sent only to your opponent's device. They are never uploaded to GitHub.
+- PeerJS's free public server introduces the two devices. If connecting fails, try the same Wi-Fi.
+- If the player who created the room reloads the page, the battle ends. The other player can rejoin with the same code.
 
-## 함께 쓴 것
+## Built with
 
-PeerJS(MIT), Tesseract.js와 한국어·영어 인식 데이터(Apache-2.0), pokemon 이름 목록(MIT), Jua 글꼴(OFL).
-개인적으로 즐기려고 만든 비공식 게임이며 포켓몬 회사와 관계가 없습니다.
+PeerJS (MIT), Tesseract.js with Korean and English data (Apache-2.0), the pokemon name list (MIT), and the Jua font (OFL).
+This is an unofficial fan project for personal use, not affiliated with The Pokémon Company.

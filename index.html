@@ -1,32 +1,32 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d4a4e">
-<title>카드 대결!</title>
+<title>Card Battle!</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='7' y='3' width='18' height='26' rx='3' fill='%23ffcb3d' stroke='%2314211f' stroke-width='2'/><path d='M18 7l-7 10h5l-2 8 7-11h-5z' fill='%23e5483b'/></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <main id="deck" class="screen">
-  <h1>카드 대결!</h1>
-  <p class="lead">가지고 있는 포켓몬 카드를 찍어 올리고, 친구와 겨뤄 보세요.</p>
-  <div class="row-head"><h2>내 카드</h2><span id="deckCount" class="count"></span></div>
+  <h1>Card Battle!</h1>
+  <p class="lead">Snap your Pokémon cards and battle a friend.</p>
+  <div class="row-head"><h2>My cards</h2><span id="deckCount" class="count"></span></div>
   <div id="deckGrid" class="deck-grid"></div>
   <div class="add-row">
-    <button id="btnCamera" class="btn primary">카드 찍기</button>
-    <label class="btn" id="btnPick">사진에서 고르기<input id="filePick" type="file" accept="image/*" multiple></label>
+    <button id="btnCamera" class="btn primary">Scan a card</button>
+    <label class="btn" id="btnPick">Choose photos<input id="filePick" type="file" accept="image/*" multiple></label>
   </div>
   <div class="play">
-    <h2>대결하기</h2>
+    <h2>Battle</h2>
     <div class="play-row">
-      <button id="btnHost" class="btn go">방 만들기</button>
+      <button id="btnHost" class="btn go">Create room</button>
       <form id="joinForm">
-        <label for="codeInput" class="sr">방 번호 네 자리</label>
-        <input id="codeInput" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="방 번호">
-        <button class="btn go" id="btnJoin">들어가기</button>
+        <label for="codeInput" class="sr">4-digit room code</label>
+        <input id="codeInput" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Room code">
+        <button class="btn go" id="btnJoin">Join</button>
       </form>
     </div>
     <p id="playHint" class="hint" role="status"></p>
@@ -36,10 +36,10 @@
 <main id="camera" class="screen dark" hidden>
   <video id="video" playsinline muted autoplay></video>
   <div id="guide" class="guide"></div>
-  <p class="cam-tip">카드를 노란 틀에 딱 맞춰 주세요</p>
+  <p class="cam-tip">Line the card up with the yellow frame</p>
   <div class="cam-bar">
-    <button id="camClose" class="btn ghost">닫기</button>
-    <button id="camShoot" class="shutter" aria-label="찍기"></button>
+    <button id="camClose" class="btn ghost">Close</button>
+    <button id="camShoot" class="shutter" aria-label="Take photo"></button>
     <span id="camCount" class="count"></span>
   </div>
 </main>
@@ -51,57 +51,57 @@
       <i class="zone" id="zoneName"></i><i class="zone" id="zoneHp"></i><i class="zone" id="zoneAttack"></i>
     </div>
     <div class="ed-tools">
-      <label class="zoom">크기 <input id="zoom" type="range" min="0" max="100" value="0"></label>
-      <button id="btnRotate" class="btn small">돌리기</button>
+      <label class="zoom">Zoom <input id="zoom" type="range" min="0" max="100" value="0"></label>
+      <button id="btnRotate" class="btn small">Rotate</button>
     </div>
-    <p class="hint">손가락으로 밀고 벌려서 카드 테두리를 틀에 맞추면 숫자를 더 잘 읽어요.</p>
+    <p class="hint">Drag and pinch so the card edges match the frame. The numbers read better that way.</p>
   </div>
   <form id="edForm" class="ed-form" autocomplete="off">
     <p id="edStatus" class="ed-status" role="status"></p>
-    <label class="field">이름<input id="fName" maxlength="12" list="nameList" placeholder="예: 리자몽"></label>
+    <label class="field">Name<input id="fName" maxlength="16" list="nameList" placeholder="e.g. Charizard"></label>
     <datalist id="nameList"></datalist>
     <div class="two">
       <label class="field">HP<input id="fHp" inputmode="numeric" maxlength="3" placeholder="?"></label>
-      <label class="field">공격력<input id="fAtk" inputmode="numeric" maxlength="3" placeholder="?"></label>
+      <label class="field">Attack<input id="fAtk" inputmode="numeric" maxlength="3" placeholder="?"></label>
     </div>
     <div id="atkChoices" class="chips" hidden></div>
     <p id="edError" class="error" role="alert"></p>
-    <button id="btnSave" class="btn go">저장</button>
-    <button type="button" id="btnCancel" class="btn">취소</button>
-    <button type="button" id="btnDelete" class="btn danger" hidden>이 카드 빼기</button>
+    <button id="btnSave" class="btn go">Save</button>
+    <button type="button" id="btnCancel" class="btn">Cancel</button>
+    <button type="button" id="btnDelete" class="btn danger" hidden>Remove this card</button>
   </form>
 </main>
 
 <main id="lobby" class="screen center" hidden>
   <div id="lobbyHost">
-    <p class="lead">친구에게 이 번호를 알려 주세요</p>
+    <p class="lead">Tell your friend this code</p>
     <p id="roomCode" class="room-code">····</p>
-    <button id="btnShare" class="btn primary">초대 링크 보내기</button>
+    <button id="btnShare" class="btn primary">Send invite link</button>
   </div>
   <p id="lobbyStatus" class="lobby-status" role="status"></p>
-  <button id="btnLobbyBack" class="btn">돌아가기</button>
+  <button id="btnLobbyBack" class="btn">Back</button>
 </main>
 
 <main id="battle" class="screen" hidden>
   <header class="b-head">
-    <button id="btnLeave" class="btn small ghost">나가기</button>
+    <button id="btnLeave" class="btn small ghost">Leave</button>
     <span id="netNote" class="net-note" role="status"></span>
   </header>
-  <section class="side opp" id="sideOpp" aria-label="상대 카드"></section>
+  <section class="side opp" id="sideOpp" aria-label="Opponent's card"></section>
   <section class="call">
     <p id="callText" class="call-text" aria-live="polite"></p>
     <button id="btnAct" class="btn go big" hidden></button>
-    <button id="btnAgain" class="btn" hidden>카드 바꾸러 가기</button>
+    <button id="btnAgain" class="btn" hidden>Change cards</button>
   </section>
-  <section class="side me" id="sideMe" aria-label="내 카드"></section>
-  <div id="hand" class="hand" aria-label="내 카드 목록"></div>
+  <section class="side me" id="sideMe" aria-label="My card"></section>
+  <div id="hand" class="hand" aria-label="My hand"></div>
   <div id="shout" class="shout" aria-live="assertive" hidden>
     <div class="band top"><span></span></div>
     <div class="band bottom"><span></span></div>
   </div>
 </main>
 
-<dialog id="ask"><p id="askText"></p><div class="ask-row"><button id="askNo" class="btn">아니요</button><button id="askYes" class="btn danger">네</button></div></dialog>
+<dialog id="ask"><p id="askText"></p><div class="ask-row"><button id="askNo" class="btn">No</button><button id="askYes" class="btn danger">Yes</button></div></dialog>
 
 <script src="peerjs.min.js"></script>
 <script src="tesseract.min.js"></script>

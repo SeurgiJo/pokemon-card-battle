@@ -32,10 +32,13 @@ function confirmAsk(text) {
 const KEY = 'card-battle-deck';
 const validCard = (c) => c && typeof c.img === 'string' && c.img.length < 600000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(c.img)
   && [c.hp, c.atk].every((n) => Number.isInteger(n) && n >= 1 && n <= 999) && typeof c.name === 'string';
-const cleanCard = (c) => ({ img: c.img, hp: c.hp, atk: c.atk, name: c.name.slice(0, 12) || '포켓몬' });
+// 예전에 한글 이름으로 저장한 카드도 영어 이름으로 바꿉니다.
+const ENGLISH = new Map(NAMES);
+const englishName = (n) => ENGLISH.get(n.trim()) ?? n;
+const cleanCard = (c) => ({ img: c.img, hp: c.hp, atk: c.atk, name: englishName(c.name).slice(0, 16) || 'Pokémon' });
 
 let deck = [];
-try { deck = JSON.parse(localStorage.getItem(KEY) ?? '[]').filter(validCard).slice(0, MAX_CARDS); } catch {}
+try { deck = JSON.parse(localStorage.getItem(KEY) ?? '[]').filter(validCard).slice(0, MAX_CARDS).map(cleanCard); } catch {}
 function saveDeck() {
   try { localStorage.setItem(KEY, JSON.stringify(deck)); } catch { /* 저장 공간이 없어도 이번 판은 할 수 있음 */ }
 }
@@ -48,12 +51,12 @@ function tile(card, hp = card.hp) {
   const s = el('span', 'stats');
   s.append(el('b', '', card.name), `HP ${hp}`);
   b.append(img, s);
-  b.setAttribute('aria-label', `${card.name}, HP ${hp}, 공격력 ${card.atk}`);
+  b.setAttribute('aria-label', `${card.name}, HP ${hp}, attack ${card.atk}`);
   return b;
 }
 
 function renderDeck() {
-  $('deckCount').textContent = `${deck.length} / ${MAX_CARDS}장`;
+  $('deckCount').textContent = `${deck.length} / ${MAX_CARDS}`;
   $('deckGrid').replaceChildren(
     ...deck.map((c, i) => { const t = tile(c); t.onclick = () => editSaved(i); return t; }),
     ...Array.from({ length: MAX_CARDS - deck.length }, () => el('div', 'empty')),
@@ -63,7 +66,7 @@ function renderDeck() {
   $('filePick').disabled = full;
   $('btnPick').toggleAttribute('disabled', full);
   $('btnHost').disabled = $('btnJoin').disabled = deck.length === 0;
-  $('playHint').textContent = deck.length === 0 ? '카드를 한 장 이상 올리면 시작할 수 있어요.' : '한 명이 방을 만들고, 다른 한 명은 방 번호로 들어오세요.';
+  $('playHint').textContent = deck.length === 0 ? 'Add at least one card to start.' : 'One player creates a room. The other joins with the room code.';
 }
 const goDeck = () => { renderDeck(); show('deck'); };
 
@@ -82,12 +85,12 @@ async function openCamera() {
     // 카메라를 못 쓰면 사진 고르기로 대신합니다. 휴대폰에서는 여기서도 촬영할 수 있습니다.
     fromCamera = false;
     goDeck();
-    $('playHint').textContent = '카메라를 쓸 수 없어요. "사진에서 고르기"로 올려 주세요.';
+    $('playHint').textContent = 'The camera is not available. Use "Choose photos" instead.';
     $('playHint').scrollIntoView({ block: 'center' });
     return;
   }
   $('video').srcObject = stream;
-  $('camCount').textContent = `${deck.length + 1}번째 카드`;
+  $('camCount').textContent = `Card ${deck.length + 1}`;
   show('camera');
   $('video').play().catch(() => {});
 }
@@ -158,12 +161,12 @@ function setupEditor() {
   readId++;
   clearTimeout(readTimer);
   const saved = editing !== null;
-  $('edError').textContent = ''; $('edStatus').textContent = saved ? '숫자나 이름을 고칠 수 있어요.' : '';
+  $('edError').textContent = ''; $('edStatus').textContent = saved ? 'You can change the name or numbers.' : '';
   $('atkChoices').hidden = true;
   $('btnDelete').hidden = !saved;
   document.querySelector('.ed-tools').hidden = document.querySelector('.ed-photo .hint').hidden = saved;
   document.querySelectorAll('.zone').forEach((z) => (z.hidden = saved));
-  $('btnSave').textContent = saved ? '고치기' : (fromCamera || queue.length) && deck.length + 1 < MAX_CARDS ? '저장하고 다음 카드' : '저장';
+  $('btnSave').textContent = saved ? 'Save changes' : (fromCamera || queue.length) && deck.length + 1 < MAX_CARDS ? 'Save and add next' : 'Save';
   $('frameCanvas').width = CARD_W; $('frameCanvas').height = CARD_H;
   show('editor');
 }
@@ -232,7 +235,7 @@ for (const [id, r] of [['zoneName', REGIONS.name], ['zoneHp', REGIONS.hp], ['zon
 function scheduleRead(ms) {
   readId++;
   clearTimeout(readTimer);
-  $('edStatus').textContent = '카드를 읽는 중…';
+  $('edStatus').textContent = 'Reading the card…';
   readTimer = setTimeout(() => read(readId), ms);
 }
 let reading = Promise.resolve();
@@ -251,17 +254,17 @@ function read(id) {
         if ('name' in part) fill('fName', part.name);
       });
       if (id !== readId) return;
-      const missing = [['fName', '이름'], ['fHp', 'HP'], ['fAtk', '공격력']].filter(([f]) => !$(f).value).map(([, n]) => n);
-      $('edStatus').textContent = missing.length ? `${missing.join(', ')}: 못 읽었어요. 직접 적어 주세요.` : '다 읽었어요! 카드와 같은지 확인해 주세요.';
+      const missing = [['fName', 'name'], ['fHp', 'HP'], ['fAtk', 'attack']].filter(([f]) => !$(f).value).map(([, n]) => n);
+      $('edStatus').textContent = missing.length ? `Couldn't read: ${missing.join(', ')}. Please type it in.` : 'All done! Check that it matches your card.';
     } catch (e) {
       console.error(e);
-      if (id === readId) $('edStatus').textContent = '자동으로 읽지 못했어요. 직접 적어 주세요.';
+      if (id === readId) $('edStatus').textContent = "Couldn't read this card. Please type it in.";
     }
   });
 }
 function showChoices(list) {
   $('atkChoices').hidden = list.length < 2;
-  $('atkChoices').replaceChildren('다른 기술로 바꾸기', ...list.map((n) => {
+  $('atkChoices').replaceChildren('Use another attack', ...list.map((n) => {
     const b = el('button', 'btn small', n);
     b.type = 'button';
     b.onclick = () => { $('fAtk').value = n; touched.add('fAtk'); };
@@ -277,11 +280,11 @@ $('edForm').onsubmit = (e) => {
   e.preventDefault();
   const hp = Number($('fHp').value), atk = Number($('fAtk').value);
   if (!hp || !atk) {
-    $('edError').textContent = 'HP와 공격력을 1 이상으로 적어 주세요.';
+    $('edError').textContent = 'Enter HP and attack, 1 or higher.';
     $(hp ? 'fAtk' : 'fHp').focus();
     return;
   }
-  const name = $('fName').value.trim() || '포켓몬';
+  const name = englishName($('fName').value).trim() || 'Pokémon';
   if (editing !== null) Object.assign(deck[editing], { hp, atk, name });
   else {
     const c = document.createElement('canvas');
@@ -306,7 +309,7 @@ function leaveEditor(cancelled) {
 }
 $('btnCancel').onclick = () => leaveEditor(true);
 $('btnDelete').onclick = async () => {
-  if (!(await confirmAsk(`${line.josa(deck[editing].name, '을/를')} 뺄까요?`))) return;
+  if (!(await confirmAsk(`Remove ${deck[editing].name}?`))) return;
   deck.splice(editing, 1); saveDeck(); leaveEditor(true);
 };
 $('btnCamera').onclick = () => { warmUp(); openCamera(); };
@@ -345,7 +348,7 @@ $('btnHost').onclick = () => {
   $('lobbyHost').hidden = false;
   $('roomCode').textContent = '····';
   $('btnShare').hidden = true;
-  $('lobbyStatus').textContent = '방을 만드는 중…';
+  $('lobbyStatus').textContent = 'Creating a room…';
   show('lobby');
   room.link = net.host({
     onCode: (code) => {
@@ -353,13 +356,13 @@ $('btnHost').onclick = () => {
       room.code = code;
       $('roomCode').textContent = code;
       $('btnShare').hidden = false;
-      $('lobbyStatus').textContent = '친구를 기다리고 있어요…';
+      $('lobbyStatus').textContent = 'Waiting for your friend…';
     },
     onStatus: (s) => {
       if (room !== mine) return;
-      if (s === 'error') $('lobbyStatus').textContent = '인터넷 연결을 확인해 주세요. 계속 다시 시도하고 있어요.';
-      if (s === 'on' && !room.game) $('lobbyStatus').textContent = '친구가 왔어요! 카드를 주고받는 중…';
-      if (s === 'off' && !room.game) $('lobbyStatus').textContent = '친구와 연결이 끊겼어요. 다시 기다리고 있어요…';
+      if (s === 'error') $('lobbyStatus').textContent = 'Check your internet connection. Still trying…';
+      if (s === 'on' && !room.game) $('lobbyStatus').textContent = 'Your friend is here! Swapping cards…';
+      if (s === 'off' && !room.game) $('lobbyStatus').textContent = 'Lost your friend. Waiting for them to come back…';
       netNote(s);
     },
     onMessage: (m) => {
@@ -396,18 +399,18 @@ function joinRoom(code) {
   const mine = room;
   room.code = code;
   $('lobbyHost').hidden = true;
-  $('lobbyStatus').textContent = `${code}번 방에 들어가는 중…`;
+  $('lobbyStatus').textContent = `Joining room ${code}…`;
   show('lobby');
   room.link = net.join(code, {
     hello: () => ({ have: !!room.decks[0] }),
     onStatus: (s) => {
       if (room !== mine) return;
       const text = {
-        on: '들어왔어요! 카드를 주고받는 중…',
-        off: '연결이 끊겨서 다시 들어가는 중…',
-        missing: `${code}번 방이 없어요. 방 번호를 다시 확인해 주세요.`,
-        error: '인터넷 연결을 확인해 주세요. 계속 다시 시도하고 있어요.',
-        slow: '연결이 오래 걸리네요. 두 기기를 같은 와이파이에 연결해 보세요.',
+        on: "You're in! Swapping cards…",
+        off: 'Connection lost. Rejoining…',
+        missing: `Room ${code} doesn't exist. Check the code and try again.`,
+        error: 'Check your internet connection. Still trying…',
+        slow: 'This is taking a while. Try putting both devices on the same Wi-Fi.',
       }[s];
       if (!room.state) $('lobbyStatus').textContent = text;
       netNote(s);
@@ -417,7 +420,7 @@ function joinRoom(code) {
       if (m.t === 'deck?') sendDeck(1);
       else if (m.t === 'card') receiveCard(m);
       else if (m.t === 'state' && room.decks[0]) onState(m.s, m.sync);
-      else if (m.t === 'full') { leaveRoom(); $('playHint').textContent = '이미 두 명이 대결하고 있는 방이에요.'; }
+      else if (m.t === 'full') { leaveRoom(); $('playHint').textContent = 'That room already has two players.'; }
       else if (m.t === 'bye') partnerLeft();
     },
   });
@@ -425,7 +428,7 @@ function joinRoom(code) {
 $('joinForm').onsubmit = (e) => {
   e.preventDefault();
   const code = $('codeInput').value.trim();
-  if (!/^\d{4}$/.test(code)) { $('playHint').textContent = '방 번호 네 자리를 적어 주세요.'; return; }
+  if (!/^\d{4}$/.test(code)) { $('playHint').textContent = 'Enter the 4-digit room code.'; return; }
   joinRoom(code);
 };
 $('codeInput').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, ''); };
@@ -433,10 +436,10 @@ $('codeInput').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g,
 $('btnShare').onclick = async () => {
   const url = `${location.origin}${location.pathname}?room=${room.code}`;
   try {
-    if (navigator.share) await navigator.share({ title: '카드 대결!', text: `카드 대결하자! 방 번호 ${room.code}`, url });
-    else { await navigator.clipboard.writeText(url); $('lobbyStatus').textContent = '초대 링크를 복사했어요. 친구에게 붙여 넣어 보내세요.'; }
+    if (navigator.share) await navigator.share({ title: 'Card Battle!', text: `Let's battle! Room code: ${room.code}`, url });
+    else { await navigator.clipboard.writeText(url); $('lobbyStatus').textContent = 'Invite link copied. Paste it to your friend.'; }
   } catch (e) {
-    if (e.name !== 'AbortError') $('lobbyStatus').textContent = `친구에게 방 번호 ${room.code}번을 알려 주세요.`;
+    if (e.name !== 'AbortError') $('lobbyStatus').textContent = `Tell your friend the room code: ${room.code}`;
   }
 };
 function leaveRoom() {
@@ -448,14 +451,14 @@ function leaveRoom() {
 }
 function partnerLeft() {
   leaveRoom();
-  $('playHint').textContent = '친구가 방에서 나갔어요.';
+  $('playHint').textContent = 'Your friend left the room.';
 }
 $('btnLobbyBack').onclick = leaveRoom;
 $('btnLeave').onclick = async () => {
-  if (room?.state?.phase === 'over' || (await confirmAsk('대결을 그만하고 나갈까요?'))) leaveRoom();
+  if (room?.state?.phase === 'over' || (await confirmAsk('Quit this battle?'))) leaveRoom();
 };
 $('btnAgain').onclick = leaveRoom;
-const netNote = (s) => { $('netNote').textContent = s === 'on' ? '' : '연결이 끊겼어요. 다시 잇는 중…'; };
+const netNote = (s) => { $('netNote').textContent = s === 'on' ? '' : 'Connection lost. Reconnecting…'; };
 
 // 대결 중에는 화면이 꺼지지 않게 합니다.
 let lock = null;
@@ -482,7 +485,7 @@ function buildSide(root, label) {
   root.replaceChildren(slot, info);
   return { slot, img, dmg, pips, nm, bar, fill, nums, hp, atk };
 }
-const sides = { me: buildSide($('sideMe'), '나'), opp: buildSide($('sideOpp'), '상대') };
+const sides = { me: buildSide($('sideMe'), 'You'), opp: buildSide($('sideOpp'), 'Opponent') };
 
 const cardAt = (player, i) => room.decks[player][i];
 function setHp(ui, hp, max) {
@@ -498,7 +501,7 @@ function place(ui, player, i, hp, up) {
   ui.slot.className = 'slot' + (up ? ' up' : '');
   ui.nm.textContent = up ? card.name : '';
   ui.bar.style.visibility = ui.nums.style.visibility = up ? '' : 'hidden';
-  if (up) { setHp(ui, hp, card.hp); ui.atk.textContent = `공격력 ${card.atk}`; }
+  if (up) { setHp(ui, hp, card.hp); ui.atk.textContent = `Attack ${card.atk}`; }
 }
 function clearSlot(ui, text = '') {
   ui.slot.className = 'slot none';
@@ -508,7 +511,7 @@ function clearSlot(ui, text = '') {
 function pips(ui, side) {
   ui.pips.replaceChildren(...side.hp.map((h) => el('i', h > 0 ? '' : 'out')));
   ui.pips.setAttribute('role', 'img');
-  ui.pips.setAttribute('aria-label', `남은 카드 ${side.hp.filter((h) => h > 0).length}장`);
+  ui.pips.setAttribute('aria-label', `${side.hp.filter((h) => h > 0).length} cards left`);
 }
 const say = (text, cls = '') => { $('callText').textContent = text; $('callText').className = 'call-text ' + cls; };
 
@@ -550,7 +553,7 @@ function render() {
 
   if (theirs.active !== null) place(sides.opp, 1 - me, theirs.active, theirs.hp[theirs.active], true);
   else if (theirs.pick !== null) place(sides.opp, 1 - me, 0, 0, false);
-  else clearSlot(sides.opp, s.phase === 'pick' ? '고르는 중…' : '');
+  else clearSlot(sides.opp, s.phase === 'pick' ? 'Choosing…' : '');
 
   const i = mine.active ?? mine.pick ?? (choosing ? room.choice : null);
   if (i !== null) place(sides.me, me, i, mine.hp[i], true); else clearSlot(sides.me);
@@ -572,16 +575,16 @@ function render() {
   go.hidden = true; go.disabled = false;
   $('btnAgain').hidden = s.phase !== 'over';
   if (s.phase === 'pick') {
-    if (!choosing) say('상대가 카드를 고르고 있어요…');
-    else if (room.choice === null) say(s.event?.type === 'clash' ? '다음 카드를 골라 주세요!' : '어떤 카드로 싸울까요?');
-    else { say(''); go.hidden = false; go.textContent = '이 카드로 정했다!'; go.onclick = () => send({ type: 'pick', index: room.choice }); }
+    if (!choosing) say('Your opponent is choosing…');
+    else if (room.choice === null) say(s.event?.type === 'clash' ? 'Pick your next card!' : 'Which card will you play?');
+    else { say(''); go.hidden = false; go.textContent = 'I choose this one!'; go.onclick = () => send({ type: 'pick', index: room.choice }); }
   } else if (s.phase === 'fight') {
-    if (mine.ready) say('상대의 공격을 기다리는 중…');
-    else { say(theirs.ready ? '상대는 준비됐어요!' : ''); go.hidden = false; go.textContent = '공격!'; go.onclick = () => send({ type: 'attack' }); }
+    if (mine.ready) say('Waiting for your opponent…');
+    else { say(theirs.ready ? 'Your opponent is ready!' : ''); go.hidden = false; go.textContent = 'Attack!'; go.onclick = () => send({ type: 'attack' }); }
   } else {
-    say(s.winner === 'draw' ? '무승부!' : s.winner === me ? '내가 이겼다!' : '아깝다, 졌어요!', 'end');
+    say(s.winner === 'draw' ? "It's a draw!" : s.winner === me ? 'You win!' : 'So close! You lost.', 'end');
     go.hidden = false; go.disabled = mine.again;
-    go.textContent = mine.again ? '친구를 기다리는 중…' : theirs.again ? '좋아, 한 판 더!' : '한 판 더!';
+    go.textContent = mine.again ? 'Waiting for your friend…' : theirs.again ? 'Rematch? You bet!' : 'Rematch!';
     go.onclick = () => send({ type: 'again' });
   }
 }
@@ -645,10 +648,10 @@ async function playClash(s, prev, mine) {
 }
 
 /* ---------- 시작 ---------- */
-$('nameList').replaceChildren(...NAMES.map(([ko]) => { const o = el('option'); o.value = ko; return o; }));
+$('nameList').replaceChildren(...NAMES.map(([, en]) => { const o = el('option'); o.value = en; return o; }));
 renderDeck();
 const invited = new URLSearchParams(location.search).get('room');
 if (/^\d{4}$/.test(invited ?? '')) {
   $('codeInput').value = invited;
-  $('playHint').textContent = deck.length ? `${invited}번 방에 초대받았어요. "들어가기"를 눌러 주세요!` : `${invited}번 방에 초대받았어요. 카드를 올린 다음 "들어가기"를 누르세요!`;
+  $('playHint').textContent = deck.length ? `You're invited to room ${invited}. Tap "Join"!` : `You're invited to room ${invited}. Add your cards, then tap "Join"!`;
 }
