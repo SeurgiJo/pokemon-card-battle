@@ -91,6 +91,7 @@
   <header class="b-head">
     <button id="btnLeave" class="btn small ghost">Leave</button>
     <span id="netNote" class="net-note" role="status"></span>
+    <button id="btnTypes" class="btn small ghost">Types</button>
     <button id="btnSound" class="btn small ghost"></button>
   </header>
   <section class="side opp" id="sideOpp" aria-label="Opponent's card"></section>
@@ -108,6 +109,13 @@
   <canvas id="scene" class="scene" hidden></canvas>
 </main>
 
+<dialog id="chart" class="chart" aria-labelledby="chartTitle">
+  <h2 id="chartTitle">Type chart</h2>
+  <p>A good type hits harder. A bad type hits softer.</p>
+  <ul class="powers"><li><b>×1.0</b> Strong</li><li><b>×0.8</b> Even</li><li><b>×0.6</b> Weak</li></ul>
+  <table><thead><tr><th scope="col">Type</th><th scope="col">Strong against</th><th scope="col">Weak to</th></tr></thead><tbody id="chartRows"></tbody></table>
+  <button id="chartClose" class="btn primary">Got it!</button>
+</dialog>
 <dialog id="ask"><p id="askText"></p><div class="ask-row"><button id="askNo" class="btn">No</button><button id="askYes" class="btn danger">Yes</button></div></dialog>
 
 <script src="peerjs.min.js"></script>

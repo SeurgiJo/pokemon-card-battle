@@ -88,6 +88,8 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .type-grid label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
 .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 30px; }
 .levels .btn { flex-direction: column; line-height: 1.2; padding-inline: 4px; }
+.levels .btn:nth-child(n+4) { background: var(--red); color: #fff; }
+.levels .btn[disabled] { background: #86aba8; color: #17403f; }
 .levels small { font-size: 14px; }
 .tile .badge { position: absolute; top: 3%; left: 4%; width: 34%; max-width: 30px; aspect-ratio: 1; }
 .kind { display: flex; align-items: center; gap: 6px; font-size: 16px; }
@@ -106,8 +108,8 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 
 /* 대결 */
 #battle { position: fixed; inset: 0; max-width: 1100px; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-.b-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
-.net-note { color: var(--sun); font-size: 16px; }
+.b-head { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.net-note { flex: 1; text-align: center; line-height: 1.15; color: var(--sun); font-size: 16px; }
 .side { display: flex; gap: 16px; align-items: center; min-height: 0; min-width: 0; }
 .side.opp { flex-direction: row-reverse; }
 .slot { height: 100%; max-height: 420px; aspect-ratio: 63 / 88; flex: none; perspective: 900px; position: relative; container-type: size; }
@@ -182,5 +184,15 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 }
 
 dialog { margin: auto; border: 4px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--ink); padding: 24px; max-width: 340px; font-size: 20px; }
+.chart { max-width: 460px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 18px; font-size: 17px; line-height: 1.3; }
+.chart h2 { font-size: 28px; margin-bottom: 4px; }
+.powers { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 8px 0; }
+.powers b { font-weight: 400; color: #a52219; }
+.chart table { width: 100%; border-collapse: collapse; }
+.chart th { font-weight: 400; text-align: left; font-size: 15px; color: #4d5f5b; }
+.chart td, .chart tbody th { padding: 4px 6px 4px 0; border-top: 2px solid #e3d6b0; font-size: 16px; color: var(--ink); }
+.tag { display: inline-flex; align-items: center; gap: 5px; margin-right: 8px; white-space: nowrap; }
+.tag .type-icon { width: 26px; height: 26px; }
+.chart .btn { width: 100%; margin-top: 12px; }
 dialog::backdrop { background: #000a; }
 .ask-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }

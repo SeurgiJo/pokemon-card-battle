@@ -1,11 +1,29 @@
 # Card Battle!
 
 Snap your own Pokémon cards and battle a friend, each on your own phone or tablet.
-Nothing to install, no account, no cost. It runs on GitHub Pages (https://seurgijo.github.io/pokemon-card-battle/).
+Nothing to install, no account, no cost. It runs on GitHub Pages.
+
+## Put it on GitHub
+
+1. [Create a repository](https://github.com/new) and make it **Public**.
+2. Click **uploading an existing file**, drag in **all the files** from this folder (unzip first), then click **Commit changes**.
+3. Go to **Settings → Pages**, set the branch to **main** and the folder to **/(root)**, then click **Save**.
+4. After a minute or two, open `https://your-id.github.io/repository-name/`.
+
+Opening `index.html` by double-clicking it does not work. Use the address above.
 
 ## Solo play
 
-Choose Easy, Medium or Hard. The computer brings as many cards as you have, with HP and attack around 50, 100 or 150. Hard opponents also try to answer with a good type.
+The computer brings as many cards as you have.
+
+| Level | HP and attack | Opponent |
+| --- | --- | --- |
+| Easy | around 50 | Weaker Pokémon |
+| Medium | around 100 | Middle Pokémon |
+| Hard | around 150 | Strong Pokémon, answers with a good type |
+| Extra Hard | around 200 | Strong Pokémon, answers with a good type |
+| Master | around 250 | Strong and Legendary Pokémon, plans who falls first |
+| Legendary | around 320 | Legendary and Mythical Pokémon only, plans who falls first |
 
 ## Types
 
@@ -22,7 +40,7 @@ Each card has a type. It is filled in from the Pokémon's name and you can chang
 | Psychic | Fighting | Dark |
 | Normal | none | none |
 
-A strong attack does its full damage (x1.0), an even one x0.8, and a weak one x0.6.
+Tap **Types** during a battle to see this chart. A strong attack does its full damage (x1.0), an even one x0.8, and a weak one x0.6.
 
 ## Rules
 

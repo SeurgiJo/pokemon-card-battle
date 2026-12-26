@@ -393,7 +393,7 @@ async function computerPicks() {
   await wait(700);
   if (!needs()) return;
   const [you, me] = mine.game.sides;
-  act(mine.game, 1, { type: 'pick', index: choose(mine.level, me, you.active === null ? null : you.type[you.active]) });
+  act(mine.game, 1, { type: 'pick', index: choose(mine.level, me, you.active === null ? null : { hp: you.hp[you.active], atk: you.atk[you.active], type: you.type[you.active] }) });
   broadcast();
 }
 
@@ -523,6 +523,7 @@ function leaveRoom() {
   room = null;
   $('shout').hidden = true;
   stopScene();
+  $('chart').close();
   sound.music(false);
   goDeck();
 }
@@ -758,6 +759,19 @@ const loadAll = () => room.decks.flat().forEach((c) => { const id = findId(c.nam
 
 /* ---------- 시작 ---------- */
 $('nameList').replaceChildren(...NAMES.map(([, en]) => { const o = el('option'); o.value = en; return o; }));
+const tags = (list) => (list.length ? list.map((t) => { const s = el('span', 'tag'); s.append(typeIcon(t), CARD_TYPES[t].name); return s; }) : ['None']);
+$('chartRows').append(...Object.keys(CARD_TYPES).map((t) => {
+  const row = el('tr'), head = el('th'), strong = el('td'), weak = el('td');
+  head.scope = 'row';
+  head.append(...tags([t])); strong.append(...tags(strongAgainst(t))); weak.append(...tags(weakTo(t)));
+  row.append(head, strong, weak);
+  return row;
+}));
+$('btnTypes').onclick = () => $('chart').showModal();
+$('chartClose').onclick = () => $('chart').close();
+// Tapping outside the chart closes it too.
+$('chart').onclick = (e) => { if (e.target === $('chart')) $('chart').close(); };
+
 const soundLabel = () => { $('btnSound').textContent = sound.isMuted() ? 'Sound off' : 'Sound on'; };
 $('btnSound').onclick = () => { sound.setMuted(!sound.isMuted()); soundLabel(); };
 soundLabel();
