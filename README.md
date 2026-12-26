@@ -1,7 +1,7 @@
 # Card Battle!
 
 Snap your own Pokémon cards and battle a friend, each on your own phone or tablet.
-Nothing to install, no account, no cost. It runs on GitHub Pages.
+Nothing to install, no account, no cost. It runs on GitHub Pages (https://seurgijo.github.io/pokemon-card-battle/).
 
 ## Rules
 
