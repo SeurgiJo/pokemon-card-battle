@@ -4,6 +4,9 @@ import { newGame, act, viewFor } from './game.js';
 import * as line from './lines.js';
 import { CARD_W, CARD_H, REGIONS, readCard, warmUp } from './ocr.js';
 import * as net from './net.js';
+import { findId, typeOf, getArt, getCry } from './art.js';
+import * as sound from './sound.js';
+import { playScene, stopScene } from './scene.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -164,6 +167,7 @@ function setupEditor() {
   $('edError').textContent = ''; $('edStatus').textContent = saved ? 'You can change the name or numbers.' : '';
   $('atkChoices').hidden = true;
   $('btnDelete').hidden = !saved;
+  showArt();
   document.querySelector('.ed-tools').hidden = document.querySelector('.ed-photo .hint').hidden = saved;
   document.querySelectorAll('.zone').forEach((z) => (z.hidden = saved));
   $('btnSave').textContent = saved ? 'Save changes' : (fromCamera || queue.length) && deck.length + 1 < MAX_CARDS ? 'Save and add next' : 'Save';
@@ -251,7 +255,7 @@ function read(id) {
         if (id !== readId) return;
         if ('hp' in part) fill('fHp', part.hp);
         if ('attack' in part) { fill('fAtk', part.attack); showChoices(part.attacks); }
-        if ('name' in part) fill('fName', part.name);
+        if ('name' in part) { fill('fName', part.name); showArt(); }
       });
       if (id !== readId) return;
       const missing = [['fName', 'name'], ['fHp', 'HP'], ['fAtk', 'attack']].filter(([f]) => !$(f).value).map(([, n]) => n);
@@ -274,7 +278,24 @@ function showChoices(list) {
 for (const id of ['fName', 'fHp', 'fAtk']) $(id).oninput = () => {
   if (id !== 'fName') $(id).value = $(id).value.replace(/\D/g, '');
   touched.add(id);
+  if (id === 'fName') { clearTimeout(artTimer); artTimer = setTimeout(showArt, 400); }
 };
+
+// Download the battle picture as soon as the name is known.
+let artTimer = 0;
+async function showArt() {
+  clearTimeout(artTimer);
+  const name = $('fName').value, id = findId(name);
+  const still = () => $('fName').value === name;
+  $('artImg').hidden = true;
+  $('artNote').textContent = !name.trim() ? '' : id ? 'Getting the battle picture…' : 'No picture for this name. Your card photo will fight instead.';
+  if (!id) return;
+  getCry(id);
+  const img = await getArt(id);
+  if (!still()) return;
+  if (img) { $('artImg').src = img.src; $('artImg').hidden = false; }
+  $('artNote').textContent = img ? `${NAMES[id - 1][1]} is ready to fight!` : "Couldn't get the picture. Your card photo will fight instead.";
+}
 
 $('edForm').onsubmit = (e) => {
   e.preventDefault();
@@ -447,6 +468,8 @@ function leaveRoom() {
   room?.link?.close();
   room = null;
   $('shout').hidden = true;
+  stopScene();
+  sound.music(false);
   goDeck();
 }
 function partnerLeft() {
@@ -475,15 +498,14 @@ function buildSide(root, label) {
   const img = el('img'); img.alt = '';
   back.innerHTML = BACK;
   face.append(img); flip.append(face, back);
-  const dmg = el('div', 'dmg');
-  slot.append(flip, dmg);
+  slot.append(flip);
   const info = el('div', 'info'), who = el('div', 'who'), pips = el('span', 'pips');
   who.append(el('span', '', label), pips);
   const nm = el('div', 'nm'), bar = el('div', 'bar'), fill = el('i'), nums = el('div', 'nums');
   const hp = el('span'), atk = el('span');
   bar.append(fill); nums.append(hp, atk); info.append(who, nm, bar, nums);
   root.replaceChildren(slot, info);
-  return { slot, img, dmg, pips, nm, bar, fill, nums, hp, atk };
+  return { slot, img, pips, nm, bar, fill, nums, hp, atk };
 }
 const sides = { me: buildSide($('sideMe'), 'You'), opp: buildSide($('sideOpp'), 'Opponent') };
 
@@ -516,7 +538,7 @@ function pips(ui, side) {
 const say = (text, cls = '') => { $('callText').textContent = text; $('callText').className = 'call-text ' + cls; };
 
 function onState(s, sync) {
-  if (!room.state && !room.states.length) keepAwake();
+  if (!room.state && !room.states.length) { keepAwake(); loadAll(); }
   room.states.push({ s, sync });
   if (!room.busy) playStates();
 }
@@ -536,6 +558,8 @@ async function playStates() {
       if (mine !== room) return;
     }
     if (isNew) mine.choice = null;
+    sound.music(s.phase !== 'over');
+    if (s.phase === 'over' && isNew) sound.play(s.winner === mine.me ? 'win' : 'lose');
     render();
   }
   mine.busy = false;
@@ -566,7 +590,7 @@ function render() {
     t.classList.toggle('out', mine.hp[n] === 0);
     t.classList.toggle('on', n === i);
     t.disabled = !choosing || mine.hp[n] === 0;
-    t.onclick = () => { room.choice = n; render(); };
+    t.onclick = () => { room.choice = n; sound.play('tap'); render(); };
     return t;
   }));
   hand.scrollLeft = scroll;
@@ -589,6 +613,7 @@ function render() {
   }
 }
 function send(a) {
+  sound.play(a.type === 'pick' ? 'choose' : 'tap');
   $('btnAct').disabled = true;
   if (room.me === 0) { if (act(room.game, 0, a)) broadcast(); }
   else {
@@ -612,7 +637,13 @@ async function playReveal(s, mine) {
   if (entered[opp]) place(sides.opp, opp, 0, 0, false);
   if (entered[me]) sides.me.slot.classList.remove('up');
   const [bottom, top] = [document.querySelector('.band.bottom'), document.querySelector('.band.top')];
-  [[bottom, words[0]], [top, words[1]]].forEach(([b, w]) => { b.firstChild.textContent = w; b.classList.toggle('off', !w); });
+  [[bottom, words[0]], [top, words[1]]].forEach(([b, w]) => { b.querySelector('span').textContent = w; b.classList.toggle('off', !w); });
+  const ids = [me, opp].map((p) => (entered[p] ? findId(cardAt(p, cards[p]).name) : 0));
+  const arts = await Promise.all(ids.map(artOrNull));
+  if (mine !== room) return;
+  [bottom, top].forEach((b, i) => { const im = b.querySelector('img'); im.hidden = !arts[i]; if (arts[i]) im.src = arts[i].src; });
+  sound.play('shout');
+  sound.cry(ids[1], 0.45); sound.cry(ids[0], 1.05);
   $('shout').hidden = false;
   await wait(1900);
   $('shout').hidden = true;
@@ -625,30 +656,37 @@ async function playClash(s, prev, mine) {
   const { cards, damage, hp, ko } = s.event, me = room.me, opp = 1 - me;
   const strongest = damage[me] >= damage[opp] ? me : opp;
   const big = damage[strongest] >= cardAt(1 - strongest, cards[1 - strongest]).hp / 2;
-  say(line.hitLine(cardAt(strongest, cards[strongest]).name, big, s.seq));
-  sides.me.slot.classList.add('hit-up'); sides.opp.slot.classList.add('hit-down');
-  await wait(400);
+  const fighter = async (p) => {
+    const card = cardAt(p, cards[p]), id = findId(card.name);
+    const art = await artOrNull(id);
+    return { img: art ?? (await photoOf(card)), art: !!art, name: card.name, type: typeOf(id), max: card.hp, from: prev.sides[p].hp[cards[p]], to: hp[p], hurt: damage[1 - p] };
+  };
+  say('');
+  const [a, b] = await Promise.all([fighter(me), fighter(opp)]);
   if (mine !== room) return;
-  for (const [ui, p] of [[sides.me, me], [sides.opp, opp]]) {
-    ui.slot.classList.remove('hit-up', 'hit-down');
-    ui.dmg.textContent = `-${damage[1 - p]}`;
-    ui.slot.classList.add('hurt');
-    setHp(ui, hp[p], cardAt(p, cards[p]).hp);
-  }
-  await wait(1250);
-  if (mine !== room) return;
-  sides.me.slot.classList.remove('hurt'); sides.opp.slot.classList.remove('hurt');
-  if (ko[0] || ko[1]) {
-    const loser = ko[0] ? 0 : 1;
-    say(ko[0] && ko[1] ? line.bothDownLine() : line.downLine(cardAt(loser, cards[loser]).name, s.seq));
-    if (ko[me]) sides.me.slot.classList.add('ko');
-    if (ko[opp]) sides.opp.slot.classList.add('ko');
-    await wait(1400);
-  }
+  const loser = ko[0] ? 0 : 1;
+  for (const p of [me, opp]) if (ko[p]) sound.cry(findId(cardAt(p, cards[p]).name), 2.3, 0.75);
+  await playScene($('scene'), {
+    me: a, opp: b, big,
+    line: line.hitLine(cardAt(strongest, cards[strongest]).name, big, s.seq),
+    downLine: ko[0] && ko[1] ? line.bothDownLine() : line.downLine(cardAt(loser, cards[loser]).name, s.seq),
+  });
 }
+// Don't keep the players waiting on a slow connection: the card photo steps in.
+const artOrNull = (id) => Promise.race([getArt(id), wait(1200).then(() => null)]);
+async function photoOf(card) {
+  const img = new Image();
+  img.src = card.img;
+  await img.decode().catch(() => {});
+  return img;
+}
+const loadAll = () => room.decks.flat().forEach((c) => { const id = findId(c.name); getArt(id); getCry(id); });
 
 /* ---------- 시작 ---------- */
 $('nameList').replaceChildren(...NAMES.map(([, en]) => { const o = el('option'); o.value = en; return o; }));
+const soundLabel = () => { $('btnSound').textContent = sound.isMuted() ? 'Sound off' : 'Sound on'; };
+$('btnSound').onclick = () => { sound.setMuted(!sound.isMuted()); soundLabel(); };
+soundLabel();
 renderDeck();
 const invited = new URLSearchParams(location.search).get('room');
 if (/^\d{4}$/.test(invited ?? '')) {

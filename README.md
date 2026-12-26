@@ -27,6 +27,9 @@ Opening `index.html` by double-clicking it does not work. Use the address above.
 | --- | --- |
 | `lines.js` | Battle lines such as "Go! Charizard!" |
 | `game.js` | Battle rules |
+| `scene.js` | Attack scene and type effects |
+| `sound.js` | Sound effects and music |
+| `art.js` | Where Pokémon pictures and cries come from |
 | `config.js` | Maximum number of cards, connection server |
 | `style.css` | Colors and layout |
 | `ocr.js` | Where and how the card text is read |
@@ -35,9 +38,10 @@ Opening `index.html` by double-clicking it does not work. Use the address above.
 
 - Photos are read on your own device and sent only to your opponent's device. They are never uploaded to GitHub.
 - PeerJS's free public server introduces the two devices. If connecting fails, try the same Wi-Fi.
+- Pokémon pictures and cries are loaded by link from the public [PokeAPI collection](https://github.com/PokeAPI/sprites) and kept on the player's device. They are copyright The Pokémon Company and are not included in this repository. Without them, the card photos fight instead.
 - If the player who created the room reloads the page, the battle ends. The other player can rejoin with the same code.
 
 ## Built with
 
-PeerJS (MIT), Tesseract.js with Korean and English data (Apache-2.0), the pokemon name list (MIT), and the Jua font (OFL).
+PeerJS (MIT), Tesseract.js with Korean and English data (Apache-2.0), the pokemon name list (MIT), type data from @pkmn/dex (MIT), and the Jua font (OFL).
 This is an unofficial fan project for personal use, not affiliated with The Pokémon Company.

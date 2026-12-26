@@ -60,6 +60,7 @@
     <p id="edStatus" class="ed-status" role="status"></p>
     <label class="field">Name<input id="fName" maxlength="16" list="nameList" placeholder="e.g. Charizard"></label>
     <datalist id="nameList"></datalist>
+    <div id="artRow" class="art-row"><img id="artImg" alt="" hidden><p id="artNote" role="status"></p></div>
     <div class="two">
       <label class="field">HP<input id="fHp" inputmode="numeric" maxlength="3" placeholder="?"></label>
       <label class="field">Attack<input id="fAtk" inputmode="numeric" maxlength="3" placeholder="?"></label>
@@ -86,6 +87,7 @@
   <header class="b-head">
     <button id="btnLeave" class="btn small ghost">Leave</button>
     <span id="netNote" class="net-note" role="status"></span>
+    <button id="btnSound" class="btn small ghost"></button>
   </header>
   <section class="side opp" id="sideOpp" aria-label="Opponent's card"></section>
   <section class="call">
@@ -96,9 +98,10 @@
   <section class="side me" id="sideMe" aria-label="My card"></section>
   <div id="hand" class="hand" aria-label="My hand"></div>
   <div id="shout" class="shout" aria-live="assertive" hidden>
-    <div class="band top"><span></span></div>
-    <div class="band bottom"><span></span></div>
+    <div class="band top"><img alt=""><span></span></div>
+    <div class="band bottom"><img alt=""><span></span></div>
   </div>
+  <canvas id="scene" class="scene" hidden></canvas>
 </main>
 
 <dialog id="ask"><p id="askText"></p><div class="ask-row"><button id="askNo" class="btn">No</button><button id="askYes" class="btn danger">Yes</button></div></dialog>
