@@ -68,3 +68,4 @@ Tap **Types** during a battle to see this chart. A strong attack does its full d
 
 PeerJS (MIT), Tesseract.js with Korean and English data (Apache-2.0), the pokemon name list (MIT), type data from @pkmn/dex (MIT), and the Jua font (OFL).
 This is an unofficial fan project for personal use, not affiliated with The Pokémon Company.
+
