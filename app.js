@@ -7,6 +7,8 @@ import * as net from './net.js';
 import { findId, typeOf, getArt, getCry } from './art.js';
 import * as sound from './sound.js';
 import { playScene, stopScene } from './scene.js';
+import { CARD_TYPES, isType, cardType, lookFor, multiplier, explain, times, strongAgainst, weakTo, typeIcon } from './matchup.js';
+import { LEVELS, makeDeck, choose } from './solo.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +40,8 @@ const validCard = (c) => c && typeof c.img === 'string' && c.img.length < 600000
 // 예전에 한글 이름으로 저장한 카드도 영어 이름으로 바꿉니다.
 const ENGLISH = new Map(NAMES);
 const englishName = (n) => ENGLISH.get(n.trim()) ?? n;
-const cleanCard = (c) => ({ img: c.img, hp: c.hp, atk: c.atk, name: englishName(c.name).slice(0, 16) || 'Pokémon' });
+// Cards saved before types existed get the type of their Pokémon.
+const cleanCard = (c) => ({ type: isType(c.type) ? c.type : cardType(typeOf(findId(c.name))), img: c.img, hp: c.hp, atk: c.atk, name: englishName(c.name).slice(0, 16) || 'Pokémon' });
 
 let deck = [];
 try { deck = JSON.parse(localStorage.getItem(KEY) ?? '[]').filter(validCard).slice(0, MAX_CARDS).map(cleanCard); } catch {}
@@ -51,10 +54,12 @@ function tile(card, hp = card.hp) {
   b.type = 'button';
   const img = el('img');
   img.src = card.img; img.alt = '';
+  const badge = el('span', 'badge');
+  badge.append(typeIcon(card.type));
   const s = el('span', 'stats');
   s.append(el('b', '', card.name), `HP ${hp}`);
-  b.append(img, s);
-  b.setAttribute('aria-label', `${card.name}, HP ${hp}, attack ${card.atk}`);
+  b.append(img, badge, s);
+  b.setAttribute('aria-label', `${card.name}, ${CARD_TYPES[card.type].name} type, HP ${hp}, attack ${card.atk}`);
   return b;
 }
 
@@ -68,8 +73,8 @@ function renderDeck() {
   $('btnCamera').disabled = full;
   $('filePick').disabled = full;
   $('btnPick').toggleAttribute('disabled', full);
-  $('btnHost').disabled = $('btnJoin').disabled = deck.length === 0;
-  $('playHint').textContent = deck.length === 0 ? 'Add at least one card to start.' : 'One player creates a room. The other joins with the room code.';
+  for (const b of [$('btnHost'), $('btnJoin'), ...$('levels').children]) b.disabled = deck.length === 0;
+  $('playHint').textContent = deck.length === 0 ? 'Add at least one card to start.' : 'One of you creates a room. The other joins with the room code.';
 }
 const goDeck = () => { renderDeck(); show('deck'); };
 
@@ -147,6 +152,7 @@ function openEditor(canvas, rect) {
   photo = canvas; editing = null;
   touched.clear();
   $('fName').value = $('fHp').value = $('fAtk').value = '';
+  setType('normal');
   setupEditor();
   if (rect) view = rect; else coverView();
   syncZoom(); draw(); scheduleRead(0);
@@ -155,6 +161,8 @@ function editSaved(i) {
   photo = null; editing = i;
   const c = deck[i];
   $('fName').value = c.name; $('fHp').value = c.hp; $('fAtk').value = c.atk;
+  touched.clear(); touched.add('type');
+  setType(c.type);
   setupEditor();
   const img = new Image();
   img.onload = () => { if (editing === i) ctx().drawImage(img, 0, 0, CARD_W, CARD_H); };
@@ -281,11 +289,25 @@ for (const id of ['fName', 'fHp', 'fAtk']) $(id).oninput = () => {
   if (id === 'fName') { clearTimeout(artTimer); artTimer = setTimeout(showArt, 400); }
 };
 
+function setType(type) {
+  $('typeGrid').querySelector(`[value=${type}]`).checked = true;
+  const names = (list) => list.map((t) => CARD_TYPES[t].name).join(' and ');
+  $('typeNote').textContent = type === 'normal' ? 'No strengths, no weaknesses.' : `Strong against ${names(strongAgainst(type))}. Weak to ${names(weakTo(type))}.`;
+}
+$('typeGrid').append(...Object.entries(CARD_TYPES).map(([id, t]) => {
+  const label = el('label'), input = el('input');
+  Object.assign(input, { type: 'radio', name: 'type', value: id });
+  input.onchange = () => { touched.add('type'); setType(id); };
+  label.append(input, typeIcon(id), t.name);
+  return label;
+}));
+
 // Download the battle picture as soon as the name is known.
 let artTimer = 0;
 async function showArt() {
   clearTimeout(artTimer);
   const name = $('fName').value, id = findId(name);
+  if (id && !touched.has('type')) setType(cardType(typeOf(id)));
   const still = () => $('fName').value === name;
   $('artImg').hidden = true;
   $('artNote').textContent = !name.trim() ? '' : id ? 'Getting the battle picture…' : 'No picture for this name. Your card photo will fight instead.';
@@ -305,15 +327,16 @@ $('edForm').onsubmit = (e) => {
     $(hp ? 'fAtk' : 'fHp').focus();
     return;
   }
+  const type = $('typeGrid').querySelector(':checked').value;
   const name = englishName($('fName').value).trim() || 'Pokémon';
-  if (editing !== null) Object.assign(deck[editing], { hp, atk, name });
+  if (editing !== null) Object.assign(deck[editing], { hp, atk, name, type });
   else {
     const c = document.createElement('canvas');
     c.width = 500; c.height = Math.round(500 * RATIO);
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.drawImage($('frameCanvas'), 0, 0, c.width, c.height);
-    deck.push({ img: c.toDataURL('image/jpeg', 0.8), hp, atk, name });
+    deck.push({ img: c.toDataURL('image/jpeg', 0.8), hp, atk, name, type });
   }
   saveDeck();
   leaveEditor();
@@ -341,6 +364,38 @@ $('filePick').onchange = (e) => {
   fromCamera = false;
   if (queue.length) { warmUp(); nextInQueue(); }
 };
+
+/* ---------- Solo ---------- */
+$('levels').append(...Object.entries(LEVELS).map(([id, l]) => {
+  const b = el('button', 'btn primary', l.name);
+  b.append(el('small', '', `HP ~${l.about}`));
+  b.onclick = () => startSolo(id);
+  return b;
+}));
+async function startSolo(level) {
+  newRoom(0);
+  const mine = room;
+  room.level = level;
+  room.link = { send() {}, close() {} };
+  $('lobbyHost').hidden = true;
+  $('lobbyStatus').textContent = 'Your opponent is shuffling the cards…';
+  $('netNote').textContent = '';
+  show('lobby');
+  const cards = await makeDeck(level, room.decks[0].length);
+  if (mine !== room) return;
+  room.decks[1] = cards;
+  startGame();
+}
+// The computer picks a card shortly after each screen settles.
+async function computerPicks() {
+  const mine = room, needs = () => room === mine && mine.game.phase === 'pick' && mine.game.sides[1].active === null && mine.game.sides[1].pick === null;
+  if (!needs()) return;
+  await wait(700);
+  if (!needs()) return;
+  const [you, me] = mine.game.sides;
+  act(mine.game, 1, { type: 'pick', index: choose(mine.level, me, you.active === null ? null : you.type[you.active]) });
+  broadcast();
+}
 
 /* ---------- 방 ---------- */
 // 방을 만든 쪽이 0번, 들어온 쪽이 1번입니다.
@@ -405,8 +460,7 @@ $('btnHost').onclick = () => {
 };
 
 function startGame() {
-  const [a, b] = room.decks;
-  room.game = newGame(a.map((c) => c.hp), a.map((c) => c.atk), b.map((c) => c.hp), b.map((c) => c.atk));
+  room.game = newGame(...room.decks);
   broadcast(true);
 }
 function broadcast(sync = false) {
@@ -501,11 +555,12 @@ function buildSide(root, label) {
   slot.append(flip);
   const info = el('div', 'info'), who = el('div', 'who'), pips = el('span', 'pips');
   who.append(el('span', '', label), pips);
+  const kind = el('div', 'kind');
   const nm = el('div', 'nm'), bar = el('div', 'bar'), fill = el('i'), nums = el('div', 'nums');
   const hp = el('span'), atk = el('span');
-  bar.append(fill); nums.append(hp, atk); info.append(who, nm, bar, nums);
+  bar.append(fill); nums.append(hp, atk); info.append(who, nm, kind, bar, nums);
   root.replaceChildren(slot, info);
-  return { slot, img, pips, nm, bar, fill, nums, hp, atk };
+  return { slot, img, pips, nm, kind, bar, fill, nums, hp, atk };
 }
 const sides = { me: buildSide($('sideMe'), 'You'), opp: buildSide($('sideOpp'), 'Opponent') };
 
@@ -522,12 +577,14 @@ function place(ui, player, i, hp, up) {
   if (up) ui.img.src = card.img; else ui.img.removeAttribute('src');
   ui.slot.className = 'slot' + (up ? ' up' : '');
   ui.nm.textContent = up ? card.name : '';
+  ui.kind.replaceChildren(...(up ? [typeIcon(card.type), CARD_TYPES[card.type].name] : []));
   ui.bar.style.visibility = ui.nums.style.visibility = up ? '' : 'hidden';
   if (up) { setHp(ui, hp, card.hp); ui.atk.textContent = `Attack ${card.atk}`; }
 }
 function clearSlot(ui, text = '') {
   ui.slot.className = 'slot none';
   ui.nm.textContent = text;
+  ui.kind.replaceChildren();
   ui.bar.style.visibility = ui.nums.style.visibility = 'hidden';
 }
 function pips(ui, side) {
@@ -563,6 +620,7 @@ async function playStates() {
     render();
   }
   mine.busy = false;
+  if (mine === room && mine.level) computerPicks();
 }
 function hideControls() {
   $('btnAct').hidden = $('btnAgain').hidden = true;
@@ -595,6 +653,15 @@ function render() {
   }));
   hand.scrollLeft = scroll;
 
+  // Show the matchup next to each attack number.
+  let matchup = '';
+  if (s.phase === 'fight') {
+    const a = cardAt(me, mine.active), b = cardAt(1 - me, theirs.active);
+    sides.me.atk.textContent = `Attack ${a.atk} ${times(multiplier(a.type, b.type))}`;
+    sides.opp.atk.textContent = `Attack ${b.atk} ${times(multiplier(b.type, a.type))}`;
+    matchup = explain(a.type, b.type);
+  }
+
   const go = $('btnAct');
   go.hidden = true; go.disabled = false;
   $('btnAgain').hidden = s.phase !== 'over';
@@ -604,7 +671,7 @@ function render() {
     else { say(''); go.hidden = false; go.textContent = 'I choose this one!'; go.onclick = () => send({ type: 'pick', index: room.choice }); }
   } else if (s.phase === 'fight') {
     if (mine.ready) say('Waiting for your opponent…');
-    else { say(theirs.ready ? 'Your opponent is ready!' : ''); go.hidden = false; go.textContent = 'Attack!'; go.onclick = () => send({ type: 'attack' }); }
+    else { say(theirs.ready ? 'Your opponent is ready!' : matchup); go.hidden = false; go.textContent = 'Attack!'; go.onclick = () => send({ type: 'attack' }); }
   } else {
     say(s.winner === 'draw' ? "It's a draw!" : s.winner === me ? 'You win!' : 'So close! You lost.', 'end');
     go.hidden = false; go.disabled = mine.again;
@@ -615,7 +682,12 @@ function render() {
 function send(a) {
   sound.play(a.type === 'pick' ? 'choose' : 'tap');
   $('btnAct').disabled = true;
-  if (room.me === 0) { if (act(room.game, 0, a)) broadcast(); }
+  if (room.level && a.type === 'again') return startSolo(room.level);
+  if (room.me === 0) {
+    if (!act(room.game, 0, a)) return;
+    if (room.level && a.type === 'attack') act(room.game, 1, a);
+    broadcast();
+  }
   else {
     room.link.send({ t: 'act', a });
     // 연결이 끊긴 순간에 눌렀으면 다시 누를 수 있게 합니다.
@@ -658,16 +730,18 @@ async function playClash(s, prev, mine) {
   const big = damage[strongest] >= cardAt(1 - strongest, cards[1 - strongest]).hp / 2;
   const fighter = async (p) => {
     const card = cardAt(p, cards[p]), id = findId(card.name);
+    const m = multiplier(cardAt(1 - p, cards[1 - p]).type, card.type);
     const art = await artOrNull(id);
-    return { img: art ?? (await photoOf(card)), art: !!art, name: card.name, type: typeOf(id), max: card.hp, from: prev.sides[p].hp[cards[p]], to: hp[p], hurt: damage[1 - p] };
+    return { img: art ?? (await photoOf(card)), art: !!art, name: card.name, look: lookFor(card.type, id ? typeOf(id) : ''), max: card.hp, from: prev.sides[p].hp[cards[p]], to: hp[p], hurt: damage[1 - p], note: `${times(m)}${m === 1 ? ' Strong!' : m < 0.8 ? ' Weak' : ''}` };
   };
   say('');
   const [a, b] = await Promise.all([fighter(me), fighter(opp)]);
   if (mine !== room) return;
   const loser = ko[0] ? 0 : 1;
-  for (const p of [me, opp]) if (ko[p]) sound.cry(findId(cardAt(p, cards[p]).name), 2.3, 0.75);
+  for (const p of [me, opp]) if (ko[p]) sound.cry(findId(cardAt(p, cards[p]).name), 2.95, 0.75);
   await playScene($('scene'), {
     me: a, opp: b, big,
+    typeLine: explain(cardAt(me, cards[me]).type, cardAt(opp, cards[opp]).type),
     line: line.hitLine(cardAt(strongest, cards[strongest]).name, big, s.seq),
     downLine: ko[0] && ko[1] ? line.bothDownLine() : line.downLine(cardAt(loser, cards[loser]).name, s.seq),
   });

@@ -1,13 +1,43 @@
 # Card Battle!
 
 Snap your own Pokémon cards and battle a friend, each on your own phone or tablet.
-Nothing to install, no account, no cost. It runs on GitHub Pages (https://seurgijo.github.io/pokemon-card-battle/).
+Nothing to install, no account, no cost. It runs on GitHub Pages.
+
+## Put it on GitHub
+
+1. [Create a repository](https://github.com/new) and make it **Public**.
+2. Click **uploading an existing file**, drag in **all the files** from this folder (unzip first), then click **Commit changes**.
+3. Go to **Settings → Pages**, set the branch to **main** and the folder to **/(root)**, then click **Save**.
+4. After a minute or two, open `https://your-id.github.io/repository-name/`.
+
+Opening `index.html` by double-clicking it does not work. Use the address above.
+
+## Solo play
+
+Choose Easy, Medium or Hard. The computer brings as many cards as you have, with HP and attack around 50, 100 or 150. Hard opponents also try to answer with a good type.
+
+## Types
+
+Each card has a type. It is filled in from the Pokémon's name and you can change it by tapping a picture.
+
+| Type | Strong against | Weak to |
+| --- | --- | --- |
+| Fire | Grass | Water |
+| Water | Fire | Grass, Electric |
+| Grass | Water | Fire |
+| Electric | Water | Fighting |
+| Fighting | Electric, Dark | Psychic |
+| Dark | Psychic | Fighting |
+| Psychic | Fighting | Dark |
+| Normal | none | none |
+
+A strong attack does its full damage (x1.0), an even one x0.8, and a weak one x0.6.
 
 ## Rules
 
 - Each player brings 1 to 10 cards. The two players can have different numbers of cards.
 - Both players secretly pick a card. The cards are revealed at the same time.
-- When both players tap **Attack!**, both cards hit at once and lose HP equal to the other card's attack.
+- When both players tap **Attack!**, both cards hit at once and lose HP: the other card's attack times the type number above.
 - At 0 HP a card is out and its player picks a new one. The surviving card keeps its remaining HP.
 - The first player to run out of cards loses. If both run out together, it's a draw.
 - If a card has several attacks, the strongest one is used. You can change it when you add the card.
@@ -18,6 +48,8 @@ Nothing to install, no account, no cost. It runs on GitHub Pages (https://seurgi
 | --- | --- |
 | `lines.js` | Battle lines such as "Go! Charizard!" |
 | `game.js` | Battle rules |
+| `matchup.js` | Types, strengths and the 1.0 / 0.8 / 0.6 numbers |
+| `solo.js` | Solo levels and computer cards |
 | `scene.js` | Attack scene and type effects |
 | `sound.js` | Sound effects and music |
 | `art.js` | Where Pokémon pictures and cries come from |

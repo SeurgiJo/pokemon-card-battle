@@ -20,7 +20,10 @@
     <label class="btn" id="btnPick">Choose photos<input id="filePick" type="file" accept="image/*" multiple></label>
   </div>
   <div class="play">
-    <h2>Battle</h2>
+    <h2>Play solo</h2>
+    <p class="hint">The computer brings as many cards as you have.</p>
+    <div id="levels" class="levels"></div>
+    <h2>Play with a friend</h2>
     <div class="play-row">
       <button id="btnHost" class="btn go">Create room</button>
       <form id="joinForm">
@@ -61,6 +64,7 @@
     <label class="field">Name<input id="fName" maxlength="16" list="nameList" placeholder="e.g. Charizard"></label>
     <datalist id="nameList"></datalist>
     <div id="artRow" class="art-row"><img id="artImg" alt="" hidden><p id="artNote" role="status"></p></div>
+    <fieldset class="types"><legend>Type</legend><div id="typeGrid" class="type-grid"></div><p id="typeNote" class="hint" role="status"></p></fieldset>
     <div class="two">
       <label class="field">HP<input id="fHp" inputmode="numeric" maxlength="3" placeholder="?"></label>
       <label class="field">Attack<input id="fAtk" inputmode="numeric" maxlength="3" placeholder="?"></label>

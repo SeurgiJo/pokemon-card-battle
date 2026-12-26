@@ -13,9 +13,8 @@ const LOOK = {
   a: ['flame', '#c5e3ff', '#5a5cf0', '#24217a'], k: ['orb', '#d9cfc6', '#6a5648', '#241c1a'],
   t: ['shard', '#ffffff', '#a9b8c6', '#435262'], c: ['orb', '#fff1fa', '#f29ad0', '#84365f'],
 };
-export const kindOf = (type) => (LOOK[type] ?? LOOK.n)[0];
 
-const T = { enter: 0.45, launch: 1.05, meet: 1.4, impact: 1.72, faint: 2.35, end: 2.9, endKo: 3.35 };
+const T = { enter: 0.45, launch: 1.05, meet: 1.4, impact: 1.72, faint: 3, end: 3.4, endKo: 4 };
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const ease = (v) => 1 - (1 - clamp(v)) ** 3;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -34,8 +33,8 @@ function silhouette(img, w, h, color) {
   return c;
 }
 
-// me / opp: { img, art, name, type, max, from, to, hurt }
-export function playScene(canvas, { me, opp, line, downLine, big }) {
+// me / opp: { img, art, name, look, max, from, to, hurt, note }  (note: small text under the damage)
+export function playScene(canvas, { me, opp, line, typeLine, downLine, big }) {
   stopScene();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const g = canvas.getContext('2d');
@@ -51,7 +50,7 @@ export function playScene(canvas, { me, opp, line, downLine, big }) {
   const end = anyKo ? T.endKo : T.end;
 
   const fighters = [me, opp].map((f, i) => {
-    const [kind, bright, main, dark] = LOOK[f.type] ?? LOOK.n;
+    const [kind, bright, main, dark] = LOOK[f.look] ?? LOOK.n;
     const iw = f.img.naturalWidth || 63, ih = f.img.naturalHeight || 88;
     const w = Math.round((400 * iw) / Math.max(iw, ih)), h = Math.round((400 * ih) / Math.max(iw, ih));
     return { ...f, side: i, kind, bright, main, dark, rw: w / 400, rh: h / 400, white: silhouette(f.img, w, h, '#fff'), glow: silhouette(f.img, w, h, bright), ko: f.to === 0 };
@@ -245,11 +244,12 @@ export function playScene(canvas, { me, opp, line, downLine, big }) {
           const [hx, hy] = home(f.side), pop = k < 1 ? 0.4 + 0.9 * k : Math.max(1, 1.3 - (k - 1) * 0.3);
           g.globalAlpha = clamp((T.faint + 0.5 - t) / 0.25);
           label(`-${f.hurt}`, hx, hy - s * 0.1 - clamp(t - T.impact) * s * 0.12, s * 0.3 * pop, '#fff', 'center', W * 0.6);
+          if (k > 1) label(f.note, hx, hy + s * 0.1, s * 0.11, '#ffcb3d', 'center', W * 0.45);
           g.globalAlpha = 1;
         }
       });
-      const words = anyKo && t >= T.faint ? downLine : line;
-      const since = t - (words === line ? 0.3 : T.faint), pop = 1 + 0.7 * (1 - ease(since / 0.18));
+      const [words, from] = anyKo && t >= T.faint ? [downLine, T.faint] : t >= T.impact ? [typeLine, T.impact] : [line, 0.3];
+      const since = t - from, pop = 1 + 0.7 * (1 - ease(since / 0.18));
       if (since > 0) label(words, W / 2, wide ? H * 0.92 : H * 0.5, Math.min(W * 0.085, 54) * pop, '#ffcb3d');
       raf = requestAnimationFrame(frame);
     };
