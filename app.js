@@ -378,6 +378,7 @@ $('levels').append(...Object.entries(LEVELS).map(([id, l]) => {
   return b;
 }));
 async function startSolo(level) {
+  endShow();
   newRoom(0);
   const mine = room;
   room.level = level;
@@ -528,6 +529,7 @@ function leaveRoom() {
   room = null;
   $('shout').hidden = true;
   stopScene();
+  endShow();
   $('chart').close();
   sound.music(false);
   goDeck();
@@ -601,7 +603,7 @@ function pips(ui, side) {
 const say = (text, cls = '') => { $('callText').textContent = text; $('callText').className = 'call-text ' + cls; };
 
 function onState(s, sync) {
-  if (!room.state && !room.states.length) { keepAwake(); loadAll(); }
+  if (!room.state && !room.states.length) { keepAwake(); loadAll(); loadStage(); }
   room.states.push({ s, sync });
   if (!room.busy) playStates();
 }
@@ -614,6 +616,7 @@ async function playStates() {
     const prev = mine.state;
     mine.state = s;
     if ($('battle').hidden) show('battle');
+    if (s.phase !== 'over') endShow();
     if (isNew && !sync) {
       hideControls();
       if (s.event.type === 'reveal') await playReveal(s, mine);
@@ -622,8 +625,11 @@ async function playStates() {
     }
     if (isNew) mine.choice = null;
     sound.music(s.phase !== 'over');
-    if (s.phase === 'over' && isNew) sound.play(s.winner === mine.me ? 'win' : 'lose');
     render();
+    if (s.phase === 'over' && isNew) {
+      if (s.winner === mine.me && stage?.prepare3d($('stage'))) await celebrate(s, mine);
+      else sound.play(s.winner === mine.me ? 'win' : 'lose');
+    }
   }
   mine.busy = false;
   if (mine === room && mine.level) computerPicks();
@@ -744,14 +750,42 @@ async function playClash(s, prev, mine) {
   const [a, b] = await Promise.all([fighter(me), fighter(opp)]);
   if (mine !== room) return;
   const loser = ko[0] ? 0 : 1;
-  for (const p of [me, opp]) if (ko[p]) sound.cry(findId(cardAt(p, cards[p]).name), 2.95, 0.75);
-  await playScene($('scene'), {
+  await (stage?.prepare3d($('stage')) ? stage.playScene3d : playScene)($('scene'), {
+    onFaint: () => { for (const p of [me, opp]) if (ko[p]) sound.cry(findId(cardAt(p, cards[p]).name), 0, 0.75); },
     me: a, opp: b, big,
     typeLine: explain(cardAt(me, cards[me]).type, cardAt(opp, cards[opp]).type),
     line: line.hitLine(cardAt(strongest, cards[strongest]).name, big, s.seq),
     downLine: ko[0] && ko[1] ? line.bothDownLine() : line.downLine(cardAt(loser, cards[loser]).name, s.seq),
   });
 }
+// The 3D arena is loaded when a battle starts. Until it is ready, or if it can't run, the flat scene is used.
+let stage = null;
+async function loadStage() {
+  if (stage) return;
+  try {
+    const m = await import('./scene3d.js');
+    $('stage').hidden = false;
+    if (m.prepare3d($('stage'))) stage = m;
+  } catch (e) { console.warn('3D is not available', e); }
+  $('stage').hidden = true;
+}
+function endShow() {
+  stage?.stop3d();
+  $('battle').classList.remove('won');
+}
+// The winning Pokémon and the rest of the team celebrate behind the buttons.
+async function celebrate(s, mine) {
+  const me = mine.me, cards = mine.decks[me], hp = s.sides[me].hp;
+  const figure = async (c) => { const id = findId(c.name), art = await artOrNull(id); return { img: art ?? (await photoOf(c)), art: !!art, name: c.name, look: lookFor(c.type, id ? typeOf(id) : '') }; };
+  const first = s.event.cards[me], star = hp[first] > 0 ? first : hp.findIndex((h) => h > 0);
+  const [a, ...team] = await Promise.all([cards[star], ...cards.filter((_, i) => i !== star)].map(figure));
+  if (mine !== room) return;
+  const left = hp.filter((h) => h > 0).length;
+  $('battle').classList.add('won');
+  sound.cry(findId(cards[star].name), 0.55);
+  stage.playVictory3d($('scene'), { star: a, team, note: left === 1 ? 'Won with the very last card!' : `${left} Pokémon still standing!` });
+}
+
 // Don't keep the players waiting on a slow connection: the card photo steps in.
 const artOrNull = (id) => Promise.race([getArt(id), wait(1200).then(() => null)]);
 async function photoOf(card) {

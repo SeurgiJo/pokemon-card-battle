@@ -63,6 +63,17 @@ export function makeFx(ctx, out) {
     },
     hit: (t) => { tone(t, 'square', 320, 60, 0.16, 0.35); noise(t, 0.14, 'bandpass', 1800, 500, 0.8); },
     faint: (t) => { tone(t, 'square', 620, 70, 0.7, 0.18); tone(t + 0.55, 'sine', 110, 38, 0.35, 0.8); },
+    // the two attacks pushing against each other
+    clash: (t) => { noise(t, 0.85, 'bandpass', 300, 1800, 1.3, 0.8, 0.25); tone(t, 'sawtooth', 70, 210, 0.82, 0.3, 0.3); tone(t, 'square', 105, 330, 0.82, 0.12, 0.3); },
+    firework: (t) => { tone(t, 'sine', 500, 1700, 0.22, 0.08); tone(t + 0.22, 'sine', 130, 45, 0.3, 0.4); noise(t + 0.22, 0.7, 'highpass', 1500, 5000, 0.28); },
+    fanfare: (t) => {
+      const chord = (at, list, len, vol) => list.forEach((n) => { tone(at, 'sawtooth', n, n, len, vol, 0.02); tone(at, 'square', n * 1.003, n * 1.003, len, vol * 0.5, 0.02); });
+      [[0, 0.16], [0.17, 0.16], [0.34, 0.16], [0.51, 0.5]].forEach(([at, len]) => chord(t + at, [262, 330, 392, 523], len, 0.1));
+      chord(t + 1.02, [233, 294, 349, 466], 0.42, 0.1); chord(t + 1.45, [262, 330, 392, 523], 0.28, 0.1); chord(t + 1.75, [294, 370, 440, 587], 0.28, 0.1);
+      chord(t + 2.05, [330, 392, 523, 659], 1.8, 0.11);
+      notes(t + 2.05, [1047, 1319, 1568, 2093, 1568, 2093, 2637], 0.11, 'triangle', 0.16, 2);
+      for (const at of [0, 0.51, 1.02, 1.45, 1.75, 2.05]) { tone(t + at, 'sine', 150, 48, 0.25, 0.7); noise(t + at, at === 2.05 ? 1.4 : 0.15, 'highpass', 5000, 8000, 0.25); }
+    },
     win: (t) => { notes(t, [523, 523, 523, 698, 0, 622, 698, 1047], 0.13, 'square', 0.16, 1.6); notes(t, [262, 0, 262, 349, 0, 311, 349, 523], 0.13, 'triangle', 0.35, 1.6); },
     lose: (t) => notes(t, [440, 415, 392, 330, 262], 0.22, 'triangle', 0.35, 1.5),
   };

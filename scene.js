@@ -1,8 +1,9 @@
-// The attack scene: both Pokémon charge, fire at each other, and take the hit.
+// The flat attack scene, used when 3D is not available: both Pokémon charge, fire at each other, and take the hit.
 import * as sound from './sound.js';
+import { label as drawLabel, plate as drawPlate } from './hud.js';
 
 // Look of each type: particle shape and colors [bright, main, dark background]
-const LOOK = {
+export const LOOK = {
   n: ['shard', '#fff4d6', '#c9b89a', '#5d5245'], f: ['flame', '#ffe37a', '#ff6a1f', '#8c1f12'],
   w: ['drop', '#d8f6ff', '#2f9bf0', '#123f7d'], e: ['bolt', '#fffbd0', '#ffd21f', '#7a5a05'],
   g: ['leaf', '#dcff9e', '#4fbe45', '#1c5a2b'], i: ['shard', '#ffffff', '#8fe0ee', '#256a83'],
@@ -34,7 +35,7 @@ function silhouette(img, w, h, color) {
 }
 
 // me / opp: { img, art, name, look, max, from, to, hurt, note }  (note: small text under the damage)
-export function playScene(canvas, { me, opp, line, typeLine, downLine, big }) {
+export function playScene(canvas, { me, opp, line, typeLine, downLine, big, onFaint }) {
   stopScene();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const g = canvas.getContext('2d');
@@ -99,14 +100,7 @@ export function playScene(canvas, { me, opp, line, typeLine, downLine, big }) {
       g.lineTo(...b); g.stroke();
     }
   };
-  const label = (text, x, y, px, fill, align = 'center', maxW = W * 0.9) => {
-    g.font = `${px}px Jua, sans-serif`;
-    const w = g.measureText(text).width;
-    if (w > maxW) { px *= maxW / w; g.font = `${px}px Jua, sans-serif`; }
-    g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    g.lineWidth = px * 0.26; g.strokeStyle = '#14211f'; g.strokeText(text, x, y);
-    g.fillStyle = fill; g.fillText(text, x, y);
-  };
+  const label = (text, x, y, px, fill, align = 'center', maxW = W * 0.9) => drawLabel(g, text, x, y, px, fill, align, maxW);
 
   const background = (t) => {
     const [a, b] = fighters;
@@ -169,21 +163,11 @@ export function playScene(canvas, { me, opp, line, typeLine, downLine, big }) {
     g.globalAlpha = 1;
   };
 
-  const plate = (f, t) => {
-    const w = Math.min(W * 0.42, 340), h = 16, m = 20;
-    const x = wide ? (f.side ? W - m - w : m) : f.side ? m : W - m - w;
-    const y = wide ? 58 : f.side ? H * 0.075 : H * 0.94;
-    const hp = f.from + (f.to - f.from) * ease((t - T.impact) / 0.6), r = hp / f.max;
-    label(f.name, x, y - 24, 24, '#fff6dd', 'left', w);
-    g.fillStyle = '#14211f'; g.beginPath(); g.roundRect(x - 3, y - 3, w + 6, h + 6, 10); g.fill();
-    g.fillStyle = r <= 0.25 ? '#e5483b' : r <= 0.5 ? '#ffcb3d' : '#58c063';
-    if (hp > 0) { g.beginPath(); g.roundRect(x, y, Math.max(6, w * r), h, 7); g.fill(); }
-    label(`${Math.round(hp)}`, x + w, y - 24, 22, '#ffcb3d', 'right', w * 0.3);
-  };
+  const plate = (f, t) => drawPlate(g, W, H, f, f.side, f.from + (f.to - f.from) * ease((t - T.impact) / 0.6));
 
   return new Promise((resolve) => {
     const start = performance.now();
-    let last = 0, raf = 0, met = false, struck = false, emit = 0;
+    let last = 0, raf = 0, met = false, fell = false, struck = false, emit = 0;
     const finish = () => {
       cancelAnimationFrame(raf); removeEventListener('resize', fit);
       canvas.hidden = true; running = null; resolve();
@@ -219,6 +203,7 @@ export function playScene(canvas, { me, opp, line, typeLine, downLine, big }) {
       }
       if (!met && t >= T.meet) { met = true; burst(...mid, a, 45, s * 2.6); burst(...mid, b, 45, s * 2.6); }
       if (!struck && t >= T.impact) { struck = true; burst(a.x, a.y, b, big ? 80 : 50, s * 2.4); burst(b.x, b.y, a, big ? 80 : 50, s * 2.4); }
+      if (!fell && anyKo && t >= T.faint) { fell = true; onFaint?.(); }
       for (const f of fighters) if (f.kind === 'bolt' && t > T.launch && t < T.impact + 0.12) drawBolt(f, [f.x, f.y], home(1 - f.side), t);
       bits = bits.filter((p) => (p.age += dt) < p.life);
       for (const p of bits) {
