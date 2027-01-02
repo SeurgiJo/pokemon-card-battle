@@ -41,7 +41,12 @@ const validCard = (c) => c && typeof c.img === 'string' && c.img.length < 600000
 const ENGLISH = new Map(NAMES);
 const englishName = (n) => ENGLISH.get(n.trim()) ?? n;
 // Cards saved before types existed get the type of their Pokémon.
-const cleanCard = (c) => ({ type: isType(c.type) ? c.type : cardType(typeOf(findId(c.name))), img: c.img, hp: c.hp, atk: c.atk, name: englishName(c.name).slice(0, 16) || 'Pokémon' });
+// Dragon and Steel came later (v: 2), so older cards that had to settle for Normal are updated once.
+const savedType = (c) => {
+  const own = cardType(typeOf(findId(c.name)));
+  return !isType(c.type) || (!c.v && c.type === 'normal' && (own === 'dragon' || own === 'steel')) ? own : c.type;
+};
+const cleanCard = (c) => ({ v: 2, type: savedType(c), img: c.img, hp: c.hp, atk: c.atk, name: englishName(c.name).slice(0, 16) || 'Pokémon' });
 
 let deck = [];
 try { deck = JSON.parse(localStorage.getItem(KEY) ?? '[]').filter(validCard).slice(0, MAX_CARDS).map(cleanCard); } catch {}
@@ -336,7 +341,7 @@ $('edForm').onsubmit = (e) => {
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.drawImage($('frameCanvas'), 0, 0, c.width, c.height);
-    deck.push({ img: c.toDataURL('image/jpeg', 0.8), hp, atk, name, type });
+    deck.push({ v: 2, img: c.toDataURL('image/jpeg', 0.8), hp, atk, name, type });
   }
   saveDeck();
   leaveEditor();
@@ -368,7 +373,7 @@ $('filePick').onchange = (e) => {
 /* ---------- Solo ---------- */
 $('levels').append(...Object.entries(LEVELS).map(([id, l]) => {
   const b = el('button', 'btn primary', l.name);
-  b.append(el('small', '', `HP ~${l.about}`));
+  b.append(el('small', '', l.mix ? 'Mixed team' : `HP up to ${l.about + l.spread}`));
   b.onclick = () => startSolo(id);
   return b;
 }));
@@ -381,7 +386,7 @@ async function startSolo(level) {
   $('lobbyStatus').textContent = 'Your opponent is shuffling the cards…';
   $('netNote').textContent = '';
   show('lobby');
-  const cards = await makeDeck(level, room.decks[0].length);
+  const cards = await makeDeck(level, room.decks[0]);
   if (mine !== room) return;
   room.decks[1] = cards;
   startGame();
@@ -767,7 +772,7 @@ $('chartRows').append(...Object.keys(CARD_TYPES).map((t) => {
   row.append(head, strong, weak);
   return row;
 }));
-$('btnTypes').onclick = () => $('chart').showModal();
+$('btnTypes').onclick = () => { $('chart').showModal(); $('chart').scrollTop = 0; };
 $('chartClose').onclick = () => $('chart').close();
 // Tapping outside the chart closes it too.
 $('chart').onclick = (e) => { if (e.target === $('chart')) $('chart').close(); };

@@ -1,7 +1,16 @@
 # Card Battle!
 
 Snap your own Pokémon cards and battle a friend, each on your own phone or tablet.
-Nothing to install, no account, no cost. It runs on GitHub Pages (https://seurgijo.github.io/pokemon-card-battle/).
+Nothing to install, no account, no cost. It runs on GitHub Pages.
+
+## Put it on GitHub
+
+1. [Create a repository](https://github.com/new) and make it **Public**.
+2. Click **uploading an existing file**, drag in **all the files** from this folder (unzip first), then click **Commit changes**.
+3. Go to **Settings → Pages**, set the branch to **main** and the folder to **/(root)**, then click **Save**.
+4. After a minute or two, open `https://your-id.github.io/repository-name/`.
+
+Opening `index.html` by double-clicking it does not work. Use the address above.
 
 ## Solo play
 
@@ -13,8 +22,10 @@ The computer brings as many cards as you have.
 | Medium | around 100 | Middle Pokémon |
 | Hard | around 150 | Strong Pokémon, answers with a good type |
 | Extra Hard | around 200 | Strong Pokémon, answers with a good type |
-| Master | around 250 | Strong and Legendary Pokémon, plans who falls first |
-| Legendary | around 320 | Legendary and Mythical Pokémon only, plans who falls first |
+| Master | a mix of strong, middle and weak | Tuned to your cards so you win about 2 in 5 games |
+| Legendary | a mix of strong, middle and weak | Tuned to your cards so you win about 1 in 4 games |
+
+On the other levels, a team that is too strong for your cards is toned down, so there is always a chance. The win chances are `wins` in `solo.js`.
 
 ## Types
 
@@ -22,14 +33,19 @@ Each card has a type. It is filled in from the Pokémon's name and you can chang
 
 | Type | Strong against | Weak to |
 | --- | --- | --- |
-| Fire | Grass | Water |
+| Fire | Grass, Steel | Water, Dragon |
 | Water | Fire | Grass, Electric |
 | Grass | Water | Fire |
 | Electric | Water | Fighting |
 | Fighting | Electric, Dark | Psychic |
 | Dark | Psychic | Fighting |
 | Psychic | Fighting | Dark |
+| Steel | Fairy | Fire |
+| Dragon | Fire | Fairy |
+| Fairy | Dragon | Steel |
 | Normal | none | none |
+
+Other Pokémon types join the closest one: Ice is Water, Bug is Grass, Ghost is Psychic, Rock and Ground are Fighting, Poison is Dark, Flying is Normal.
 
 Tap **Types** during a battle to see this chart. A strong attack does its full damage (x1.0), an even one x0.8, and a weak one x0.6.
 
@@ -68,4 +84,3 @@ Tap **Types** during a battle to see this chart. A strong attack does its full d
 
 PeerJS (MIT), Tesseract.js with Korean and English data (Apache-2.0), the pokemon name list (MIT), type data from @pkmn/dex (MIT), and the Jua font (OFL).
 This is an unofficial fan project for personal use, not affiliated with The Pokémon Company.
-

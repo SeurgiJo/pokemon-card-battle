@@ -3,7 +3,7 @@
 export const STRONG = 1.0, EVEN = 0.8, WEAK = 0.6;
 
 export const CARD_TYPES = {
-  fire: { name: 'Fire', color: '#e8512f', beats: { grass: 'Fire burns Grass!' }, look: 'f',
+  fire: { name: 'Fire', color: '#e8512f', beats: { grass: 'Fire burns Grass!', steel: 'Fire melts Steel!' }, look: 'f',
     path: 'M12 1.500c.8 4.500 6.500 6.500 6.500 13a6.500 6.500 0 0 1-13 0c0-3 1.800-4.500 2.200-7.500 1.800 1 2.700 2.300 2.900 4 1.500-2.500 2-5.500 1.400-9.500z' },
   water: { name: 'Water', color: '#2f86e0', beats: { fire: 'Water puts out Fire!' }, look: 'w',
     path: 'M12 2c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z' },
@@ -17,13 +17,19 @@ export const CARD_TYPES = {
     path: 'M4 7.500A1.700 1.700 0 0 1 7.400 7.500V5.700a1.700 1.700 0 0 1 3.600 0V5a1.700 1.700 0 0 1 3.600 0v.9a1.700 1.700 0 0 1 3.500 0V9.500l1.400 1.200c.9.800 1 2 .5 3L18 17.500V21.500H7.500V18C5 16.500 4 14.500 4 12zM8 11.500v1.600h5.500c.6 1.300 0 2.400-1.600 3l.6 1.500c2.900-1 3.900-3.300 2.800-6.100z' },
   dark: { name: 'Dark', color: '#4a4668', beats: { psychic: 'Dark spooks Psychic!' }, look: 'k',
     path: 'M14.500 2A10.200 10.200 0 1 0 22 15.500 8.600 8.600 0 0 1 14.500 2z' },
+  steel: { name: 'Steel', color: '#6f8596', beats: { fairy: 'Steel shields against Fairy!' }, look: 't',
+    path: 'M7 2.500h10L22.500 12 17 21.500H7L1.500 12zM12 7.800a4.200 4.200 0 1 0 0 8.400 4.200 4.200 0 0 0 0-8.400z' },
+  dragon: { name: 'Dragon', color: '#a8862a', beats: { fire: 'Dragon scales block Fire!' }, look: 'a',
+    path: 'M3 2.500 8.500 6h7L21 2.500 19.500 11 15.500 19 12 22 8.500 19 4.500 11zM7.300 10.500l1 2.300 2.700.9zM16.700 10.500l-3.700 3.200 2.700-.9z' },
+  fairy: { name: 'Fairy', color: '#e0679f', beats: { dragon: 'Fairy charms Dragon!' }, look: 'c',
+    path: 'M12 21.500 3.500 13A5.600 5.600 0 0 1 12 5.700 5.600 5.600 0 0 1 20.500 13z' },
   normal: { name: 'Normal', color: '#80776a', beats: {}, look: 'n',
     path: 'M12 1.800l3.100 6.800 7.400.8-5.500 5 1.500 7.300L12 18l-6.500 3.700L7 14.400l-5.500-5 7.400-.8z' },
 };
 export const isType = (t) => Object.hasOwn(CARD_TYPES, t);
 
 // The 18 game types, folded into the card types above
-const FOLD = { f: 'fire', w: 'water', i: 'water', g: 'grass', b: 'grass', e: 'electric', s: 'psychic', o: 'psychic', c: 'psychic', h: 'fighting', r: 'fighting', d: 'fighting', k: 'dark', p: 'dark' };
+const FOLD = { f: 'fire', w: 'water', i: 'water', g: 'grass', b: 'grass', e: 'electric', s: 'psychic', o: 'psychic', c: 'fairy', a: 'dragon', t: 'steel', h: 'fighting', r: 'fighting', d: 'fighting', k: 'dark', p: 'dark' };
 export const cardType = (letter) => FOLD[letter] ?? 'normal';
 // Colors and effects for the attack scene. The Pokémon's own look is kept when it fits the chosen type.
 export const lookFor = (type, letter) => (cardType(letter) === type ? letter : CARD_TYPES[type].look);
